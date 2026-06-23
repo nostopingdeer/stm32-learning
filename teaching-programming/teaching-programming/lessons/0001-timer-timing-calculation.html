@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 0001 · 定时器到底怎么"数"出时间(PSC / ARR / CNT)</title>
+<style>
+  :root{--ink:#1a1a1a;--muted:#6b6b6b;--rule:#d8d4cc;--bg:#fdfcf9;--accent:#7a1f1f;--code-bg:#f4f1ea;--good:#1f5c2e}
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Songti SC","Source Han Serif SC",serif;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:4rem 1.5rem 6rem}
+  .kicker{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 .4rem}
+  h1{font-size:1.75rem;line-height:1.22;margin:.1rem 0 1rem;font-weight:600}
+  h2{font-size:1.25rem;margin:2.6rem 0 .6rem;font-weight:600;border-bottom:1px solid var(--rule);padding-bottom:.3rem}
+  h3{font-size:1rem;margin:1.4rem 0 .3rem;font-family:ui-sans-serif,system-ui,sans-serif}
+  p{margin:.6rem 0}
+  .lede{font-size:1.06rem;color:#333}
+  .mission{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem;background:#f0ede4;border-left:3px solid var(--accent);padding:.7rem .9rem;color:#444;margin:1.2rem 0}
+  code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
+  pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:1rem 1.1rem;overflow:auto;font-size:.84rem;line-height:1.55}
+  .formula{font-size:1.15rem;text-align:center;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:1rem;margin:1rem 0;font-family:ui-sans-serif,system-ui,sans-serif}
+  .note{color:var(--muted);font-size:.85rem;font-family:ui-sans-serif,system-ui,sans-serif}
+  blockquote{margin:1.2rem 0;padding:.2rem 0 .2rem 1rem;border-left:3px solid var(--rule);color:#444;font-style:italic}
+  .task{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:1rem 1.2rem;margin:1.2rem 0}
+  .task h3{margin-top:0;color:var(--accent)}
+  details{margin:.5rem 0;border:1px solid var(--rule);border-radius:6px;padding:.3rem .8rem;background:#fff}
+  details summary{cursor:pointer;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;font-weight:600}
+  details[open]{padding-bottom:.8rem}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0;font-family:ui-sans-serif,system-ui,sans-serif}
+  td,th{border:1px solid var(--rule);padding:.4rem .6rem;text-align:left}
+  ul,ol{padding-left:1.2rem}
+  a{color:var(--accent)}
+  hr{border:none;border-top:1px solid var(--rule);margin:2.5rem 0}
+  .footer{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem;color:var(--muted);margin-top:3rem}
+  .src{background:#f0ede4;border-radius:8px;padding:1rem 1.2rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.88rem}
+  .warn{background:#fbeeee;border-left:3px solid var(--accent);padding:.7rem .9rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;margin:1.2rem 0}
+  .you{background:#eef3ef;border-left:3px solid var(--good);padding:.7rem .9rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;margin:1.2rem 0}
+  .big{font-size:1.05rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">Lesson 0001 · 主控 / STM32 · TIM 定时器(6-1)</p>
+  <h1>定时器到底怎么"数"出时间:PSC / ARR / CNT</h1>
+
+  <p class="lede">你看完 6-1,闭卷只答出"中断"那条。不丢人——但说明定时器的核心机制没进脑子。
+  这一节专治它:学完你能<strong>不查任何东西,自己算出任意定时时间的 PSC/ARR</strong>。这是整个 TIM 章节、也是电赛控电机的地基。</p>
+
+  <div class="mission">
+    <strong>为什么这是地基 →</strong> 电赛里你要用定时器做 PWM 控电机、用编码器测速——它们全都建立在"定时器怎么数时间"之上。
+    这一步算不利索,后面 PWM 的频率、占空比你都会是蒙的。
+  </div>
+
+  <h2>1 · 一句话原理:定时器就是个会自动数数的计数器</h2>
+
+  <p>STM32 的时钟是 <strong>72MHz</strong>,意思是它每秒产生 <strong>7200 万个脉冲(tick)</strong>。
+  定时器干的事极其简单:<em>数脉冲</em>。数到约定的个数,就说"时间到了",并触发一次中断。</p>
+
+  <p>中间有三个寄存器,各管一段:</p>
+
+  <table>
+    <tr><th>寄存器</th><th>作用</th><th>类比</th></tr>
+    <tr><td><strong>PSC</strong> 预分频</td><td>攒多少个脉冲,CNT 才加 1</td><td>齿轮减速</td></tr>
+    <tr><td><strong>CNT</strong> 计数器</td><td>当前数到几(实时变化)</td><td>秒表的当前读数</td></tr>
+    <tr><td><strong>ARR</strong> 自动重装载</td><td>数到几算"一轮到头"</td><td>闹钟设定的目标</td></tr>
+  </table>
+
+  <h2>2 · 两个"+1",正是你栽的地方</h2>
+
+  <div class="warn">
+    <strong>陷阱一:分频是 ÷(PSC+1),不是 ÷PSC。</strong><br>
+    PSC=0 → ÷1(不分频);PSC=1 → ÷<strong>2</strong>;PSC=2 → ÷3。
+    你上次记成"0或1不分、2除以二",就是漏了这个 +1。<br>
+    分频后,CNT 的计数频率 = <code>72MHz ÷ (PSC+1)</code>。
+  </div>
+
+  <div class="warn">
+    <strong>陷阱二:一轮数的是 (ARR+1) 个数,不是 ARR 个。</strong><br>
+    CNT 从 <code>0</code> 数到 <code>ARR</code>,再 +1 时<strong>溢出</strong>:产生更新中断,同时 CNT 清零、重新从 0 开始。
+    数过的数是 <code>0,1,2,…,ARR</code>,一共 <strong>ARR+1</strong> 个。
+  </div>
+
+  <h2>3 · 把公式自己推出来(别背)</h2>
+  <ul>
+    <li>CNT 每秒加 <code>72MHz/(PSC+1)</code> 次</li>
+    <li>数满一轮要 <code>ARR+1</code> 次</li>
+    <li>一轮耗时 = 次数 ÷ 频率:</li>
+  </ul>
+  <div class="formula"><strong>T = (PSC+1) × (ARR+1) / T<sub>clk</sub></strong></div>
+  <p class="note">两个 +1 都在这里。把它推一遍,比背十遍都记得牢。</p>
+
+  <h3>样例:定时 1 秒(72MHz)</h3>
+  <pre><code>要 T = 1s,Tclk = 72,000,000
+=> (PSC+1) × (ARR+1) = 72,000,000
+拆成两个都 ≤ 65536 的数:72,000,000 = 7200 × 10000
+=> PSC = 7199,  ARR = 9999
+验算:7200 × 10000 / 72,000,000 = 1s ✓</code></pre>
+
+  <h2>4 · 复盘你那道 0.5 秒</h2>
+  <div class="you">
+    你写的:<code>(psc+1) × arr = 36,000,000</code>,<code>psc=3599, arr=1000</code>。<br>
+    <strong>对的部分:</strong>36,000,000 这个目标对了——0.5 秒就是 1 秒的一半,乘积也减半。这步你想通了。<br>
+    <strong>错的两处:</strong><br>
+    ① 公式漏了 ARR 的 +1,你写成 <code>×arr</code>,应是 <code>×(arr+1)</code>。<br>
+    ② 真正的硬伤:<code>3600 × 1000 = 3,600,000</code>,不是 36,000,000——<strong>差了 10 倍</strong>。
+    这组值其实只能定时约 <strong>0.05 秒</strong>。<br>
+    正确:<code>3600 × 10000 = 36,000,000</code> → <strong>PSC=3599,ARR=9999</strong>。
+  </div>
+  <blockquote>关键教训不是"算错了",是<strong>你没做验算就交了</strong>。我那题白纸黑字要求"写出验算"。
+  只要你把 <code>3600×1000</code> 真乘一遍,立刻就看出它不是 36,000,000。
+  <strong>验算不是礼貌,是你抓自己 bug 的唯一手段</strong>——这正是你从 vibe coder 往上走最缺的习惯。</blockquote>
+
+  <h2>5 · 拆数小技巧</h2>
+  <p>难点常在"把一个大乘积拆成两个 ≤65535 的因子"。套路:先固定 PSC 让 CNT 频率变成一个整数,再让 ARR 凑时间。</p>
+  <ul>
+    <li>取 <code>PSC=7199</code> → CNT 频率 = 72MHz/7200 = <strong>10kHz</strong>(每 0.1ms 加一次)。</li>
+    <li>这时 <code>ARR+1</code> 就等于"要多少个 0.1ms":1 秒 = 10000 个 → ARR=9999;0.1 秒 = 1000 个 → ARR=999。直观多了。</li>
+  </ul>
+  <p class="note">注意:PSC/ARR 的组合<strong>不唯一</strong>,只要乘积对、且都 ≤65535 就行。把 CNT 频率取成整 kHz 只是为了好算。</p>
+
+  <h2>6 · 自测(闭卷,动手算)</h2>
+  <div class="task">
+    <h3>都用 72MHz,各给一组 PSC/ARR + 验算:</h3>
+    <ol>
+      <li>定时 <strong>100ms</strong></li>
+      <li>定时 <strong>2 秒</strong>(小心:乘积会超过单个 16 位能装的最大值,但拆成两个因子各自要 ≤65535)</li>
+    </ol>
+    <details><summary>各自动手算完,再点开对答案</summary>
+      <p>① 100ms:乘积 = 0.1×72e6 = 7,200,000 = 7200×1000 → <code>PSC=7199, ARR=999</code>,验算 7200×1000/72e6=0.1s ✓</p>
+      <p>② 2s:乘积 = 2×72e6 = 144,000,000 = 7200×20000 → <code>PSC=7199, ARR=19999</code>(20000≤65536 ✓),验算 7200×20000/72e6=2s ✓</p>
+    </details>
+  </div>
+
+  <div class="src">
+    <strong>一手参考</strong><br>
+    主线:<a href="https://www.bilibili.com/video/BV1th411z7sn/" target="_blank">江协科技 6-1 TIM 定时中断</a>(你刚看的这节)。<br>
+    权威:你芯片的 <strong>Reference Manual</strong> → TIM 章节,找 <code>TIMx_PSC</code>、<code>TIMx_ARR</code>、<code>TIMx_CNT</code> 的官方定义,亲眼确认那两个 +1。
+  </div>
+
+  <hr>
+  <p class="note">配套速查卡:<a href="../reference/timer-timing.html">定时器时间计算速查</a> · 术语见 <code>GLOSSARY.md</code></p>
+  <p class="footer">
+    我是你的老师。两道自测算完发我批;算的过程一定带验算。<br>
+    都对了,我们就进 <strong>6-2</strong>——开始真正写定时中断的代码,把这套数字配进寄存器里跑起来。<br>
+    任何一步卡住,直接问我,别自己憋太久也别去翻视频找答案。
+  </p>
+
+</div>
+</body>
+</html>

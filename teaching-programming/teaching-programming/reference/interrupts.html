@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查 · 中断 / ISR (STM32)</title>
+<style>
+  body{font-family:ui-sans-serif,system-ui,"Songti SC",sans-serif;color:#1a1a1a;max-width:640px;margin:0 auto;padding:2.5rem 1.5rem;line-height:1.55;background:#fdfcf9}
+  h1{font-size:1.4rem;border-bottom:2px solid #7a1f1f;padding-bottom:.3rem}
+  h2{font-size:1rem;margin-top:1.6rem;color:#7a1f1f}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+  pre{background:#f4f1ea;border:1px solid #d8d4cc;border-radius:6px;padding:.9rem;font-size:.82rem;overflow:auto}
+  .flow{text-align:center;background:#fff;border:1px solid #d8d4cc;border-radius:8px;padding:.7rem;margin:.7rem 0;line-height:1.9;font-size:.88rem}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;margin:.6rem 0}
+  td,th{border:1px solid #d8d4cc;padding:.4rem .6rem;text-align:left}
+  .muted{color:#6b6b6b;font-size:.85rem}
+  .bad{color:#7a1f1f}
+  @media print{body{background:#fff}}
+</style>
+</head>
+<body>
+  <h1>中断 / ISR 速查</h1>
+  <p class="muted">所有外设中断共用同一条路,只是触发源不同。</p>
+
+  <h2>同一条路</h2>
+  <div class="flow">触发源(EXTI 边沿 / TIM 溢出 / …)<br>↓<br><b>NVIC</b>(判优先级)<br>↓<br>自动跳进 <b>ISR</b> → 执行 → 返回主程序</div>
+
+  <h2>中断 vs 轮询</h2>
+  <table>
+    <tr><th>轮询 polling</th><td>主程序在 while 里反复主动查</td></tr>
+    <tr><th>中断 interrupt</th><td>事件发生时硬件自动打断主程序去处理</td></tr>
+  </table>
+
+  <h2>EXTI 触发方式</h2>
+  <p>上升沿 / 下降沿 / 双边沿。</p>
+
+  <h2>NVIC 优先级</h2>
+  <p><b>抢占优先级</b>:高的能打断低的(嵌套)。<b>响应优先级</b>:抢占相同时比它,但不能互相打断。</p>
+
+  <h2>ISR 四条硬规矩</h2>
+  <ol>
+    <li>函数名固定,对应中断向量(如 <code>EXTI0_IRQHandler</code>),写错就永不调用且不报错</li>
+    <li>无参数、无返回值:<code>void f(void)</code></li>
+    <li>快进快出:不放 delay / 长循环</li>
+    <li>与主程序共享的变量加 <code>volatile</code></li>
+  </ol>
+  <p class="bad">+ 进去先判来源,出来前<b>必须清中断标志位</b>(EXTI: <code>EXTI_ClearITPendingBit()</code>)。忘清 = 反复进中断,像卡死。</p>
+
+  <h2>骨架</h2>
+  <pre><code>void EXTIx_IRQHandler(void){
+    if (EXTI_GetITStatus(EXTI_Linex) == SET){
+        /* 干最关键的一件事 */
+        EXTI_ClearITPendingBit(EXTI_Linex);  // 别忘!
+    }
+}</code></pre>
+</body>
+</html>

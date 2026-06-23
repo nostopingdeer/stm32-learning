@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查 · 定时器时间计算 (PSC/ARR)</title>
+<style>
+  body{font-family:ui-sans-serif,system-ui,"Songti SC",sans-serif;color:#1a1a1a;max-width:640px;margin:0 auto;padding:2.5rem 1.5rem;line-height:1.55;background:#fdfcf9}
+  h1{font-size:1.4rem;border-bottom:2px solid #7a1f1f;padding-bottom:.3rem}
+  h2{font-size:1rem;margin-top:1.6rem;color:#7a1f1f}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+  pre{background:#f4f1ea;border:1px solid #d8d4cc;border-radius:6px;padding:.9rem;font-size:.82rem;overflow:auto}
+  .formula{font-size:1.1rem;text-align:center;background:#fff;border:1px solid #d8d4cc;border-radius:8px;padding:.8rem;margin:.8rem 0}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;margin:.6rem 0}
+  td,th{border:1px solid #d8d4cc;padding:.4rem .6rem;text-align:left}
+  .muted{color:#6b6b6b;font-size:.85rem}
+  .bad{color:#7a1f1f}
+  @media print{body{background:#fff}}
+</style>
+</head>
+<body>
+  <h1>定时器时间计算速查</h1>
+  <p class="muted">STM32 通用定时器,内部时钟 72MHz(F103 默认)。</p>
+
+  <div class="formula"><strong>T = (PSC+1) × (ARR+1) / T<sub>clk</sub></strong></div>
+
+  <h2>三寄存器</h2>
+  <table>
+    <tr><th>PSC</th><td>预分频。分频系数 = PSC+1。CNT 频率 = Tclk/(PSC+1)</td></tr>
+    <tr><td><strong>CNT</strong></td><td>当前计数值,实时变化</td></tr>
+    <tr><td><strong>ARR</strong></td><td>数到几一轮。一轮共 ARR+1 个数(0..ARR)</td></tr>
+  </table>
+
+  <h2>两个必栽的 +1</h2>
+  <p class="bad">分频是 ÷(PSC+1):PSC=0→÷1,PSC=1→÷2。<br>一轮是 ARR+1 个数,不是 ARR 个。</p>
+
+  <h2>解题三步</h2>
+  <ol>
+    <li>乘积目标 = T × Tclk。例:0.5s × 72e6 = 36,000,000</li>
+    <li>拆成两个都 ≤65535 的因子。技巧:先取 PSC 让 CNT 频率成整 kHz</li>
+    <li><strong>验算</strong>:把 (PSC+1)(ARR+1)/Tclk 真算一遍,对上目标才算完</li>
+  </ol>
+
+  <h2>常用值(72MHz, PSC=7199 → CNT=10kHz)</h2>
+  <table>
+    <tr><th>定时</th><th>PSC</th><th>ARR</th><th>(PSC+1)×(ARR+1)</th></tr>
+    <tr><td>1 ms</td><td>71</td><td>999</td><td>72,000</td></tr>
+    <tr><td>10 ms</td><td>7199</td><td>99</td><td>720,000</td></tr>
+    <tr><td>100 ms</td><td>7199</td><td>999</td><td>7,200,000</td></tr>
+    <tr><td>500 ms</td><td>3599</td><td>9999</td><td>36,000,000</td></tr>
+    <tr><td>1 s</td><td>7199</td><td>9999</td><td>72,000,000</td></tr>
+    <tr><td>2 s</td><td>7199</td><td>19999</td><td>144,000,000</td></tr>
+  </table>
+  <p class="muted">组合不唯一,乘积对、且各 ≤65535 即可。F407 改用 168MHz 等总线频率时,Tclk 要换、数值重算。</p>
+</body>
+</html>

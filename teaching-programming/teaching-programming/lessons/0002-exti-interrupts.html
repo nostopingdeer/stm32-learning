@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 0002 · 中断系统:从触发到进 ISR(EXTI 5-1)</title>
+<style>
+  :root{--ink:#1a1a1a;--muted:#6b6b6b;--rule:#d8d4cc;--bg:#fdfcf9;--accent:#7a1f1f;--code-bg:#f4f1ea;--good:#1f5c2e}
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Songti SC","Source Han Serif SC",serif;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:4rem 1.5rem 6rem}
+  .kicker{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 .4rem}
+  h1{font-size:1.7rem;line-height:1.22;margin:.1rem 0 1rem;font-weight:600}
+  h2{font-size:1.22rem;margin:2.4rem 0 .6rem;font-weight:600;border-bottom:1px solid var(--rule);padding-bottom:.3rem}
+  h3{font-size:1rem;margin:1.4rem 0 .3rem;font-family:ui-sans-serif,system-ui,sans-serif}
+  p{margin:.6rem 0}
+  .lede{font-size:1.06rem;color:#333}
+  .mission{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem;background:#f0ede4;border-left:3px solid var(--accent);padding:.7rem .9rem;color:#444;margin:1.2rem 0}
+  code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
+  pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:1rem 1.1rem;overflow:auto;font-size:.83rem;line-height:1.55}
+  .flow{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.9rem;text-align:center;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:1rem;margin:1rem 0;line-height:2}
+  .flow b{color:var(--accent)}
+  .note{color:var(--muted);font-size:.85rem;font-family:ui-sans-serif,system-ui,sans-serif}
+  blockquote{margin:1.2rem 0;padding:.2rem 0 .2rem 1rem;border-left:3px solid var(--rule);color:#444;font-style:italic}
+  .task{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:1rem 1.2rem;margin:1.2rem 0}
+  .task h3{margin-top:0;color:var(--accent)}
+  details{margin:.5rem 0;border:1px solid var(--rule);border-radius:6px;padding:.3rem .8rem;background:#fff}
+  details summary{cursor:pointer;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;font-weight:600}
+  details[open]{padding-bottom:.8rem}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0;font-family:ui-sans-serif,system-ui,sans-serif}
+  td,th{border:1px solid var(--rule);padding:.4rem .6rem;text-align:left}
+  ul,ol{padding-left:1.2rem}
+  a{color:var(--accent)}
+  hr{border:none;border-top:1px solid var(--rule);margin:2.5rem 0}
+  .footer{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem;color:var(--muted);margin-top:3rem}
+  .src{background:#f0ede4;border-radius:8px;padding:1rem 1.2rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.88rem}
+  .warn{background:#fbeeee;border-left:3px solid var(--accent);padding:.7rem .9rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;margin:1.2rem 0}
+  .you{background:#eef3ef;border-left:3px solid var(--good);padding:.7rem .9rem;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.86rem;margin:1.2rem 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">Lesson 0002 · 主控 / STM32 · EXTI 外部中断(5-1)</p>
+  <h1>中断系统:一个事件怎么"打断"CPU 并进到 ISR</h1>
+
+  <p class="lede">闭卷里你答对了两条——为什么用中断、有哪几种边沿。剩下两条空白:<strong>ISR 是什么、TIM 和 EXTI 共用什么</strong>。
+  这两条其实是同一件事:<em>任何中断,从触发到执行,走的是同一条路</em>。这节就把这条路讲透。讲透了,以后所有外设的中断你都是一通百通。</p>
+
+  <div class="mission">
+    <strong>为什么这是关键 →</strong> 你接下来学的 TIM 定时中断、以后的串口中断,全都走这条同一条路。
+    现在把"中断怎么进、怎么出"搞懂,后面每个外设的中断你都不用重新学一遍。
+  </div>
+
+  <h2>1 · 先肯定你答对的(并各补半句)</h2>
+  <div class="you">
+    <strong>① 为什么用中断:</strong>你说"一直查询效率低,有事再处理效率高"——对。精确一点:不是"中断产生后主控再去查询",
+    而是<strong>硬件自动打断</strong>正在跑的主程序,直接跳去执行处理函数,处理完再回到原处继续。主程序全程不用管它。
+    这种叫<strong>事件驱动</strong>,对立面是<strong>轮询(polling)</strong>——在 while 里反复问"到了吗?到了吗?"。<br>
+    <strong>② 触发方式:</strong>上升沿、下降沿、双边沿——完全正确。
+  </div>
+
+  <h2>2 · 核心:中断从触发到执行的同一条路(答你空的第4题)</h2>
+
+  <p>不管是 EXTI(引脚电平变化)还是 TIM(定时器溢出),进中断都走这同一条链路:</p>
+
+  <div class="flow">
+    触发源(EXTI 引脚边沿 / TIM 溢出)<br>↓<br>
+    <b>NVIC</b>(中断管理员:判优先级、决定让不让进)<br>↓<br>
+    CPU 暂停主程序,自动跳到<br><b>中断服务函数 ISR</b><br>↓<br>
+    执行 ISR(你写的处理代码)→ 返回主程序原处
+  </div>
+
+  <p><strong>NVIC</strong>(嵌套向量中断控制器)是总管:芯片里几十个中断源都归它管,由它按<strong>优先级</strong>决定谁先进、能不能打断正在执行的另一个中断(嵌套)。
+  优先级分两层:<strong>抢占优先级</strong>(高的能打断低的)和<strong>响应优先级</strong>(抢占相同时比这个,但不能互相打断)。</p>
+
+  <blockquote>这就是第4题的答案:<strong>TIM 和 EXTI 共用的,正是 NVIC + "自动跳进 ISR" 这套机制</strong>。
+  区别只在最上面那个"触发源"不同。学会一个,等于学会全部。</blockquote>
+
+  <h2>3 · ISR 中断服务函数(答你空的第3题)</h2>
+
+  <p><strong>ISR</strong> 就是"中断发生后自动被调用的那个函数"。它和普通函数最大的不同:<strong>你从不主动调用它,是硬件在事件发生时替你调用。</strong>
+  写它有几条硬规矩:</p>
+
+  <ul>
+    <li><strong>函数名是固定的</strong>,必须和"中断向量表"里的名字一字不差,比如 EXTI 线0 的 ISR 必须叫 <code>EXTI0_IRQHandler</code>。名字写错 = 永远不会被调用,且不报错(经典坑)。</li>
+    <li><strong>没有参数、没有返回值</strong>(<code>void f(void)</code>)——因为是硬件调用,没人给它传参、也没人接它的返回。</li>
+    <li><strong>要快进快出</strong>:里面只做最关键的事,别放 delay、别放长循环。它占着 CPU,拖太久会误事甚至卡死别的中断。</li>
+    <li><strong>和主程序共享的变量要加 <code>volatile</code></strong>:告诉编译器这个变量会被"背着主程序"改,别乱优化。</li>
+  </ul>
+
+  <div class="warn">
+    <strong>STM32 新手第一大坑——忘记清中断标志位。</strong><br>
+    中断触发时,硬件会置一个"挂起标志(pending flag)"。如果你在 ISR 里不手动清掉它
+    (EXTI 用 <code>EXTI_ClearITPendingBit(...)</code>),退出后硬件看标志还在,会<strong>立刻又进一次中断</strong>,
+    于是程序像卡死一样反复进 ISR。<strong>"中断只触发一次却反复进"的 90% 原因就是忘清标志位。</strong>
+    记死这条,能帮你省下未来无数个调试夜晚。
+  </div>
+
+  <h3>把整条路拼起来(以"对射式红外传感器计次"为例)</h3>
+  <pre><code>// 主程序里只管用结果,不用一直盯着传感器
+volatile uint16_t count = 0;
+
+// 挡光时引脚出现下降沿 -> 硬件自动跳进这里
+void EXTI15_10_IRQHandler(void){
+    if (EXTI_GetITStatus(EXTI_Line14) == SET){  // 确认是这条线触发的
+        count++;                                 // 干最关键的一件事
+        EXTI_ClearITPendingBit(EXTI_Line14);     // 必须清标志,否则反复进
+    }
+}</code></pre>
+  <p class="note">(具体线号/引脚以你板子的接法为准;重点是这套"判来源 → 做事 → 清标志"的骨架。)</p>
+
+  <h2>4 · 自测(闭卷,凭理解答)</h2>
+  <div class="task">
+    <ol>
+      <li>用一句话说清:中断和轮询的本质区别是什么?</li>
+      <li>ISR 写法上有哪 <strong>4 条</strong>硬规矩?(尽量都说出来)</li>
+      <li>"中断只该触发一次,程序却反复进中断" —— 最可能是哪里忘了做?</li>
+      <li>定时中断(TIM)和 EXTI 中断,从触发到执行,<strong>共用的是哪两样东西</strong>?</li>
+    </ol>
+    <details><summary>都答完再点开对答案</summary>
+      <p>1. 轮询=主程序主动反复查;中断=事件发生时硬件自动打断主程序去处理。</p>
+      <p>2. 函数名固定(对应中断向量)、无参无返回、快进快出、共享变量加 volatile。(加分:进去先判来源、出来前清标志)</p>
+      <p>3. 忘了在 ISR 里清中断挂起标志位。</p>
+      <p>4. NVIC(优先级管理)+ 自动跳进 ISR 这套机制;只有最上游的触发源不同。</p>
+    </details>
+  </div>
+
+  <div class="src">
+    <strong>一手参考</strong><br>
+    主线:<a href="https://www.bilibili.com/video/BV1th411z7sn/" target="_blank">江协科技 5-1 EXTI 外部中断</a>(你刚看的)。<br>
+    权威:芯片 Reference Manual 的 <strong>NVIC / EXTI</strong> 章节,看 EXTI 触发配置和挂起标志寄存器(<code>EXTI_PR</code>)——"清标志"就是往它写 1。
+  </div>
+
+  <hr>
+  <p class="note">配套速查卡:<a href="../reference/interrupts.html">中断 / ISR 速查</a> · 术语见 <code>GLOSSARY.md</code> · 定时器课件(第6章用):<a href="0001-timer-timing-calculation.html">timer-timing</a></p>
+  <p class="footer">
+    我是你的老师。4 道自测答完发我批。<br>
+    过了之后:你去看 5 章剩下的小节(对射红外/旋转编码器计次),把这套中断骨架真在 F103 上敲出来跑通,再回来。<br>
+    卡住直接问我,别翻视频找答案。下一站铺垫:等你上 6-1,你会发现"定时中断"和这里一模一样,只是触发源换成了定时器溢出。
+  </p>
+
+</div>
+</body>
+</html>

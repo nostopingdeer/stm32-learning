@@ -1,6 +1,6 @@
 #include "stm32f10x.h"                  // Device header
 
-uint16_t CountSensor_Count;
+volatile uint16_t CountSensor_Count;
 
 void CountSensor_Init(void)
 {

@@ -1,6 +1,6 @@
 #include "stm32f10x.h"
 
-int16_t Encoder_Count;
+volatile int16_t Encoder_Count;
 
 void Encoder_Init(void)
 {

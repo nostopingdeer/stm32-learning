@@ -1,0 +1,32 @@
+# Keil / STM32 build artifacts (generated, do NOT commit)
+Objects/
+Listings/
+DebugConfig/
+*.o
+*.d
+*.crf
+*.dep
+*.lst
+*.lnp
+*.htm
+*.map
+*.axf
+*.hex
+*.bin
+*.bak
+*.iex
+*.sct
+
+# Keil per-user GUI / window state
+*.uvguix.*
+*.uvgui.*
+*.uvopt.bak
+*.uvproj.bak
+
+# Logs / misc
+JLinkLog.txt
+*.scvd
+
+# OS junk
+Thumbs.db
+.DS_Store

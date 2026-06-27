@@ -45,8 +45,8 @@
   <p class="kicker">Lesson 0001 · 主控 / STM32 · TIM 定时器(6-1)</p>
   <h1>定时器到底怎么"数"出时间:PSC / ARR / CNT</h1>
 
-  <p class="lede">你看完 6-1,闭卷只答出"中断"那条。不丢人——但说明定时器的核心机制没进脑子。
-  这一节专治它:学完你能<strong>不查任何东西,自己算出任意定时时间的 PSC/ARR</strong>。这是整个 TIM 章节、也是电赛控电机的地基。</p>
+  <p class="lede">你现在已经能不查东西算对定时时间了——<strong>100ms、2s 两题闭卷都过,还自带验算</strong>;2s 那题你用的 <code>14400×10000</code> 和课件的 <code>7200×20000</code> 不同但同样对,说明你真懂了"组合不唯一",不是背答案。
+  这一节把<strong>"为什么是两个 +1"</strong>钉死——那正是你闭卷唯一卡住的"为什么"。现在它的角色是<strong>复习底稿</strong>:以后 PSC/ARR 一卡,回这页。</p>
 
   <div class="mission">
     <strong>为什么这是地基 →</strong> 电赛里你要用定时器做 PWM 控电机、用编码器测速——它们全都建立在"定时器怎么数时间"之上。
@@ -98,15 +98,10 @@
 => PSC = 7199,  ARR = 9999
 验算:7200 × 10000 / 72,000,000 = 1s ✓</code></pre>
 
-  <h2>4 · 复盘你那道 0.5 秒</h2>
+  <h2>4 · 复盘:从 0.5 秒翻车,到现在算得干净</h2>
   <div class="you">
-    你写的:<code>(psc+1) × arr = 36,000,000</code>,<code>psc=3599, arr=1000</code>。<br>
-    <strong>对的部分:</strong>36,000,000 这个目标对了——0.5 秒就是 1 秒的一半,乘积也减半。这步你想通了。<br>
-    <strong>错的两处:</strong><br>
-    ① 公式漏了 ARR 的 +1,你写成 <code>×arr</code>,应是 <code>×(arr+1)</code>。<br>
-    ② 真正的硬伤:<code>3600 × 1000 = 3,600,000</code>,不是 36,000,000——<strong>差了 10 倍</strong>。
-    这组值其实只能定时约 <strong>0.05 秒</strong>。<br>
-    正确:<code>3600 × 10000 = 36,000,000</code> → <strong>PSC=3599,ARR=9999</strong>。
+    <strong>早先那道 0.5 秒(翻车版):</strong>你写 <code>(psc+1) × arr = 36,000,000</code>,<code>psc=3599, arr=1000</code>。两处错:① 漏了 ARR 的 +1(写成 <code>×arr</code>,应是 <code>×(arr+1)</code>);② <code>3600 × 1000 = 3,600,000</code>,差了 <strong>10 倍</strong>,这组其实只定时约 0.05 秒。正确:<strong>PSC=3599,ARR=9999</strong>。<br><br>
+    <strong>现在(已修好):</strong>100ms → <code>PSC=7199, ARR=999</code>(7200×1000=7,200,000 ✓);2s → <code>PSC=14399, ARR=9999</code>(14400×10000=144,000,000 ✓)。两题都带验算,2s 还选了和课件不同的因子组合——乘积对、都 ≤65535,完全成立。<strong>这一步你过了。</strong>
   </div>
   <blockquote>关键教训不是"算错了",是<strong>你没做验算就交了</strong>。我那题白纸黑字要求"写出验算"。
   只要你把 <code>3600×1000</code> 真乘一遍,立刻就看出它不是 36,000,000。

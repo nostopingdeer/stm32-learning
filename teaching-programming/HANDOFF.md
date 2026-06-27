@@ -24,10 +24,12 @@
 5. 下一节。
 - 铁律:**不替他写代码**(他写我审);只在确认 gap 后才出课件,不臆测进度。
 
-## 当前进度(更新于 2026-06,EXTI 完成时)
+## 当前进度(更新于 2026-06,TIM 6-1 第一轮闭卷后)
 - ✅ **第5章 EXTI 完成**:5-1 对射红外计次、5-2 旋转编码器计次,均在 F103 跑通并审查通过(ISR 函数名、清中断标志位、共享变量 `volatile` 都做对了)。
-- 👉 **下一步:第6章 TIM 定时器**。先看 **6-1 定时中断**(理论:时基单元 PSC/CNT/ARR、溢出、定时公式 `T=(PSC+1)(ARR+1)/Tclk` 的两个 +1),看完用闭卷验 PSC/ARR/公式。
-- 已就绪:封存的定时器课件 `lessons/0001-timer-timing-calculation.html`(此时启用)+ `reference/timer-timing.html`。
+- ◐ **第6章 TIM 6-1 进行中**:第一轮闭卷(详见 learning-records/0008)——PSC/CNT/ARR 角色 ✓、1s 定时算对且自带验算 ✓;两个 +1 的"为什么"忘了 ❌、溢出→中断链路答岔(混了 TRGO)❌、ISR 名忘了但"先清标志"✓。
+- 🟢 **定时器课件已启用**:`lessons/0001-timer-timing-calculation.html`(专治两个 +1)+ `reference/timer-timing.html`。
+- 👉 **下一步:等他做完课件两道自测(100ms / 2s,各 PSC/ARR+验算)→ 批 → 进 6-2 写定时中断代码**(溢出→UIF→`TIMx_IRQHandler`→清 `TIM_IT_Update`,与 EXTI 同一套 NVIC→ISR)。
+- ⚠️ 他超纲问过 TRGO/ITR/主从模式/极性边沿(级联 + 6-5 输入捕获)。已答但划在 ZPD 外;TRGO 落地点是"定时器触发 ADC 采样",留到 ADC 章动手。别提前深挖,守 6-1→6-2 主线。
 
 ## 文件地图
 - `MISSION.md` 目标 / `RESOURCES.md` 资源 / `GLOSSARY.md` 术语(他已掌握的) / `NOTES.md` 偏好与进度

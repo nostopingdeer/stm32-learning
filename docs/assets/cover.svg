@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="214" viewBox="0 0 1100 214" role="img">
+<title>STM32 外设实验 · STM32F103C8   ·   外部中断   ·   编码器</title>
+<defs>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+<path d="M0 32V0H32" fill="none" stroke="#244768" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" />
+</pattern>
+<linearGradient id="bg" x2="1" y2="0.25">
+<stop offset="0.00" stop-color="#081627"/>
+<stop offset="0.50" stop-color="#0d2542"/>
+<stop offset="1.00" stop-color="#0c2945"/>
+</linearGradient>
+<linearGradient id="steel" x2="0" y2="1">
+<stop offset="0.00" stop-color="#ffffff"/>
+<stop offset="0.50" stop-color="#cfe2f4"/>
+<stop offset="1.00" stop-color="#90adcf"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1100" height="214" rx="14" fill="url(#bg)" stroke="none" stroke-width="1"/>
+<g transform="" opacity="0.44">
+<rect x="0" y="0" width="1100" height="214" rx="14" fill="url(#grid)" stroke="none" stroke-width="1"/>
+</g>
+<path d="M44 44h26" fill="none" stroke="#63c8ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<text x="83" y="50" font-size="18" fill="#63c8ff" font-family="Consolas,monospace" font-weight="600" text-anchor="start" letter-spacing="2">EMBEDDED  /  FIRMWARE</text>
+<text x="40" y="121" font-size="49" fill="#eff7ff" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-weight="700" text-anchor="start" letter-spacing="1">STM32 外设实验</text>
+<text x="43" y="173" font-size="24" fill="#b8d0e4" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-weight="500" text-anchor="start" letter-spacing="0">STM32F103C8   ·   外部中断   ·   编码器</text>
+<g transform="translate(699 22)" opacity="1">
+<path d="M52 16v130" fill="none" stroke="#5687aa" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 6"/>
+<path d="M130 16v130" fill="none" stroke="#5687aa" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 6"/>
+<path d="M208 16v130" fill="none" stroke="#5687aa" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 6"/>
+<path d="M286 16v130" fill="none" stroke="#5687aa" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 6"/>
+<text x="0" y="54" font-size="23" fill="#63c8ff" font-family="Consolas,monospace" font-weight="600" text-anchor="start" letter-spacing="1">A</text>
+<path d="M28 62h24v-34h78v34h78v-34h78v34H333" fill="none" stroke="#63c8ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="130" cy="45" r="5" fill="#ff9855" stroke="#0b1d35" stroke-width="1"/>
+<circle cx="286" cy="45" r="5" fill="#ff9855" stroke="#0b1d35" stroke-width="1"/>
+<text x="0" y="115" font-size="23" fill="#51e2d0" font-family="Consolas,monospace" font-weight="600" text-anchor="start" letter-spacing="1">B</text>
+<path d="M28 123h49v-34h78v34h78v-34h78v34H333" fill="none" stroke="#51e2d0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="155" cy="106" r="5" fill="#ff9855" stroke="#0b1d35" stroke-width="1"/>
+<circle cx="311" cy="106" r="5" fill="#ff9855" stroke="#0b1d35" stroke-width="1"/>
+</g>
+</svg>
